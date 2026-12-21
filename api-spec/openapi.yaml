@@ -1,0 +1,746 @@
+openapi: 3.0.3
+info:
+  title: E-Commerce Bookstore Platform REST API
+  description: |
+    Comprehensive RESTful backend API for E-Commerce Bookstore Platform — Capstone Project for Applied AI Specialist.
+    Supports complete customer journey from Authentication, Catalog browsing, Basket, Payment, Gift Points to Order History,
+    Buy It Again reordering, and 48-Hour Order Cancellation.
+  version: 1.0.0
+  contact:
+    name: Applied AI Specialist Capstone Team
+    email: capstone@bookstore.ibm.com
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local .NET Development Server
+  - url: https://api.bookstore.example.com
+    description: Cloud Production Server (AWS ROSA / IBM ROKS)
+
+tags:
+  - name: 1. Authentication & User Profile
+    description: Customer Registration, Login, Profile and Address Management
+  - name: 2. Products & Catalogue
+    description: Book Catalog, Search, Categories, Brands, Details & Related Books
+  - name: 3. Product Categories
+    description: Product Categories & Hierarchy
+  - name: 4. Shopping Cart
+    description: Shopping Basket Management & Live Basket Recommendations
+  - name: 5. Orders & Payments
+    description: Checkout, Payments, Order History, Buy It Again & 48-hr Cancellation
+  - name: 6. Gift Points & Rewards
+    description: Loyalty Rewards Points Balance & Checkout Redemption
+  - name: 7. AI Recommendations
+    description: Contextual & Order-History AI Book Recommendations
+
+paths:
+  /api/auth/register:
+    post:
+      tags:
+        - 1. Authentication & User Profile
+      summary: Register a new customer
+      description: Creates customer account and awards 500 Welcome Gift Points
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Customer registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseWrapper'
+
+  /api/auth/login:
+    post:
+      tags:
+        - 1. Authentication & User Profile
+      summary: Customer Login
+      description: Authenticates user credentials and issues JWT token
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseWrapper'
+
+  /api/auth/profile:
+    get:
+      tags:
+        - 1. Authentication & User Profile
+      summary: Get customer profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Customer profile details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileWrapper'
+
+  /api/auth/addresses:
+    post:
+      tags:
+        - 1. Authentication & User Profile
+      summary: Add delivery address
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressDTO'
+      responses:
+        '200':
+          description: Address saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressWrapper'
+
+  /api/products:
+    get:
+      tags:
+        - 2. Products & Catalogue
+      summary: Search and browse book catalogue
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: brand
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 12
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            default: id
+        - name: sortDirection
+          in: query
+          schema:
+            type: string
+            default: asc
+      responses:
+        '200':
+          description: Page of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPageWrapper'
+
+  /api/products/{id}:
+    get:
+      tags:
+        - 2. Products & Catalogue
+      summary: Get product details with tentative delivery date tag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductWrapper'
+
+  /api/products/{id}/related:
+    get:
+      tags:
+        - 2. Products & Catalogue
+      summary: Get related books recommendation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 4
+      responses:
+        '200':
+          description: List of related products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListWrapper'
+
+  /api/products/brands:
+    get:
+      tags:
+        - 2. Products & Catalogue
+      summary: List all publisher brands
+      responses:
+        '200':
+          description: List of brands
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StringListWrapper'
+
+  /api/categories:
+    get:
+      tags:
+        - 3. Product Categories
+      summary: Get all product categories
+      responses:
+        '200':
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListWrapper'
+
+  /api/cart:
+    get:
+      tags:
+        - 4. Shopping Cart
+      summary: Get customer shopping basket
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Shopping cart with items and live recommendations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartWrapper'
+
+  /api/cart/items:
+    post:
+      tags:
+        - 4. Shopping Cart
+      summary: Add product to basket
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddToCartRequest'
+      responses:
+        '200':
+          description: Product added to basket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartWrapper'
+
+  /api/cart/items/{itemId}:
+    put:
+      tags:
+        - 4. Shopping Cart
+      summary: Update quantity in basket
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+      responses:
+        '200':
+          description: Updated basket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartWrapper'
+    delete:
+      tags:
+        - 4. Shopping Cart
+      summary: Remove item from basket
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Item removed from basket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartWrapper'
+
+  /api/orders/checkout:
+    post:
+      tags:
+        - 5. Orders & Payments
+      summary: Commit checkout, payment and place order
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '200':
+          description: Order placed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderWrapper'
+
+  /api/orders:
+    get:
+      tags:
+        - 5. Orders & Payments
+      summary: Browse customer order history
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Customer order history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListWrapper'
+
+  /api/orders/{orderId}/buy-again:
+    post:
+      tags:
+        - 5. Orders & Payments
+      summary: 1-Click Buy In Again feature
+      description: Re-adds all items from selected past order into current basket
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Items re-added to basket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartWrapper'
+
+  /api/orders/{orderId}/cancel:
+    post:
+      tags:
+        - 5. Orders & Payments
+      summary: Cancel order within 48 hours
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Order cancelled and refund initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderWrapper'
+
+  /api/gift-points/balance:
+    get:
+      tags:
+        - 6. Gift Points & Rewards
+      summary: Get gift points balance and cash equivalent
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Gift point balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftPointWrapper'
+
+  /api/recommendations:
+    get:
+      tags:
+        - 7. AI Recommendations
+      summary: Get personalized recommendations based on order history
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 6
+      responses:
+        '200':
+          description: Recommended books
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListWrapper'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+        - fullName
+      properties:
+        username:
+          type: string
+          example: john_doe
+        email:
+          type: string
+          example: john.doe@example.com
+        password:
+          type: string
+          example: password123
+        fullName:
+          type: string
+          example: John Doe
+        phone:
+          type: string
+          example: "+91-9876543210"
+
+    AuthRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          example: john_doe
+        password:
+          type: string
+          example: password123
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        userId:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: john_doe
+        email:
+          type: string
+          example: john.doe@example.com
+        fullName:
+          type: string
+          example: John Doe
+        role:
+          type: string
+          example: ROLE_CUSTOMER
+        availableGiftPoints:
+          type: integer
+          example: 500
+
+    AddressDTO:
+      type: object
+      required:
+        - recipientName
+        - street
+        - city
+        - state
+        - postalCode
+      properties:
+        id:
+          type: integer
+        recipientName:
+          type: string
+          example: John Doe
+        street:
+          type: string
+          example: 42 Embassy Tech Village
+        city:
+          type: string
+          example: Bengaluru
+        state:
+          type: string
+          example: Karnataka
+        postalCode:
+          type: string
+          example: "560103"
+        country:
+          type: string
+          example: India
+        isDefault:
+          type: boolean
+          example: true
+
+    ProductDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: "Building Microservices"
+        isbn:
+          type: string
+          example: "978-1492034025"
+        description:
+          type: string
+        price:
+          type: number
+          example: 45.99
+        discountPercent:
+          type: number
+          example: 10.00
+        effectivePrice:
+          type: number
+          example: 41.39
+        stockQuantity:
+          type: integer
+          example: 50
+        categoryId:
+          type: integer
+          example: 1
+        categoryName:
+          type: string
+          example: "Cloud & DevOps"
+        authorName:
+          type: string
+          example: "Sam Newman"
+        brand:
+          type: string
+          example: "O'Reilly Media"
+        imageUrl:
+          type: string
+        rating:
+          type: number
+          example: 4.8
+        deliveryDays:
+          type: integer
+          example: 2
+        tentativeDeliveryDate:
+          type: string
+          format: date
+          example: "2026-12-21"
+        isFeatured:
+          type: boolean
+          example: true
+
+    AddToCartRequest:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: integer
+          example: 1
+        quantity:
+          type: integer
+          example: 1
+
+    UpdateCartItemRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          example: 2
+
+    CheckoutRequest:
+      type: object
+      required:
+        - addressId
+        - paymentMethod
+      properties:
+        addressId:
+          type: integer
+          example: 1
+        paymentMethod:
+          type: string
+          enum: [CREDIT_CARD, DEBIT_CARD, UPI, NET_BANKING]
+          example: CREDIT_CARD
+        redeemGiftPoints:
+          type: integer
+          example: 200
+
+    CancelOrderRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          example: "Ordered wrong edition"
+
+    AuthResponseWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuthResponse'
+
+    ProductWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/ProductDTO'
+
+    ProductPageWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+
+    ProductListWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductDTO'
+
+    CategoryListWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: object
+
+    CartWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+
+    OrderWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+
+    OrderListWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: object
+
+    GiftPointWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+
+    UserProfileWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+
+    AddressWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/AddressDTO'
+
+    StringListWrapper:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: string
