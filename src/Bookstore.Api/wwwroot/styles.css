@@ -1,0 +1,23 @@
+/* Custom Styling for E-Commerce Bookstore Platform */
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.category-pill {
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    transition: all 0.2s ease-in-out;
+}
+
+.category-pill:hover {
+    background-color: #f4f4f4;
+}
+
+.payment-method-card:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}

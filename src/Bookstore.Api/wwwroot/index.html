@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IBM Cloud Bookstore - AI Specialist Capstone (.NET 10)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ibm: {
+                            blue: '#0f62fe',
+                            dark: '#161616',
+                            gray: '#f4f4f4',
+                            accent: '#0043ce'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-ibm-dark text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Brand -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="bg-ibm-blue p-2 rounded text-white flex items-center justify-center">
+                        <i data-lucide="book-open" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xl font-bold tracking-tight text-white flex items-center gap-1.5">
+                            IBM <span class="text-blue-400 font-normal">Cloud Bookstore</span>
+                        </span>
+                        <span class="text-[10px] bg-purple-900 text-purple-200 px-1.5 py-0.5 rounded font-mono">.NET 10 Edition</span>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="hidden md:flex flex-1 max-w-md mx-8">
+                    <div class="relative w-full">
+                        <input type="text" id="globalSearchInput" placeholder="Search books by title, author, or keyword..." 
+                               class="w-full bg-gray-800 text-white text-sm rounded-lg pl-10 pr-4 py-2 border border-gray-700 focus:outline-none focus:border-ibm-blue focus:ring-1 focus:ring-ibm-blue"
+                               onkeypress="handleSearchKeyPress(event)">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Controls -->
+                <div class="flex items-center space-x-4">
+                    <!-- OpenAPI Endpoint -->
+                    <a href="/openapi/v1.json" target="_blank" class="hidden sm:flex items-center gap-1 text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1.5 rounded border border-gray-700 transition">
+                        <i data-lucide="file-code" class="w-3.5 h-3.5 text-blue-400"></i>
+                        <span>OpenAPI 3.0</span>
+                    </a>
+
+                    <!-- Gift Points Badge -->
+                    <div id="giftPointsBadge" class="hidden sm:flex items-center gap-1.5 bg-amber-950/80 border border-amber-600/50 text-amber-300 text-xs px-2.5 py-1.5 rounded font-medium">
+                        <i data-lucide="gift" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span><strong id="headerGiftPoints">500</strong> pts</span>
+                    </div>
+
+                    <!-- Orders Navigation -->
+                    <button onclick="navigateTo('orders')" class="text-gray-300 hover:text-white px-2 py-1 text-sm font-medium flex items-center gap-1">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Orders</span>
+                    </button>
+
+                    <!-- Cart Drawer Trigger -->
+                    <button onclick="navigateTo('cart')" class="relative text-gray-300 hover:text-white px-2 py-1 text-sm font-medium flex items-center gap-1">
+                        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                        <span id="cartCountBadge" class="absolute -top-1 -right-1 bg-ibm-blue text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">0</span>
+                    </button>
+
+                    <!-- User Account / Auth Button -->
+                    <div id="authContainer">
+                        <button onclick="openAuthModal()" id="loginBtn" class="bg-ibm-blue hover:bg-ibm-accent text-white px-3 py-1.5 rounded text-sm font-medium flex items-center gap-1.5 transition">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span>Sign In</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sub-Navbar Category Filters -->
+    <nav class="bg-white border-b border-gray-200 shadow-sm sticky top-16 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center space-x-6 overflow-x-auto py-2 text-sm no-scrollbar" id="categoryNavList">
+                <button onclick="filterCategory(null)" class="category-pill active font-semibold text-ibm-blue whitespace-nowrap">All Books</button>
+                <button onclick="filterCategory(1)" class="category-pill text-gray-600 hover:text-ibm-blue whitespace-nowrap">Cloud & DevOps</button>
+                <button onclick="filterCategory(2)" class="category-pill text-gray-600 hover:text-ibm-blue whitespace-nowrap">Artificial Intelligence</button>
+                <button onclick="filterCategory(3)" class="category-pill text-gray-600 hover:text-ibm-blue whitespace-nowrap">Software Engineering</button>
+                <button onclick="filterCategory(4)" class="category-pill text-gray-600 hover:text-ibm-blue whitespace-nowrap">Fiction & Literature</button>
+                <button onclick="filterCategory(5)" class="category-pill text-gray-600 hover:text-ibm-blue whitespace-nowrap">Business & Leadership</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Notification Banner -->
+        <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 max-w-md bg-ibm-dark text-white px-4 py-3 rounded-lg shadow-xl border-l-4 border-ibm-blue flex items-center gap-3">
+            <i data-lucide="check-circle" class="w-5 h-5 text-green-400 shrink-0" id="toastIcon"></i>
+            <span id="toastMessage" class="text-sm font-medium">Notification</span>
+        </div>
+
+        <!-- VIEW 1: HOME & CATALOGUE -->
+        <section id="viewHome" class="view-section">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-ibm-dark text-white rounded-xl p-6 sm:p-8 mb-8 shadow-lg relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block bg-purple-500/20 text-purple-300 text-xs uppercase tracking-wider font-semibold px-2.5 py-1 rounded mb-3 border border-purple-400/30">
+                        ASP.NET Core .NET 10 Web API
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
+                        Architecting Cloud Native & GenAI Mastery
+                    </h1>
+                    <p class="text-gray-300 text-sm sm:text-base mb-5">
+                        Browse premium enterprise titles, redeem gift points at checkout, and enjoy guaranteed tentative delivery date tracking with 48-hr cancellation safety.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="filterCategory(2)" class="bg-ibm-blue hover:bg-ibm-accent text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i> Explore GenAI Books
+                        </button>
+                        <button onclick="openArchitectureModal()" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 border border-white/20 transition">
+                            <i data-lucide="layers" class="w-4 h-4"></i> Capstone Architecture
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter & Sort Bar -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-200">
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span>Showing <strong id="productCount" class="text-gray-900">0</strong> books</span>
+                    <span id="activeFilterTag" class="hidden bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded-full font-medium"></span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Brand / Publisher Filter (Journey 6) -->
+                    <select id="brandFilterSelect" onchange="handleBrandFilterChange()" class="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-ibm-blue">
+                        <option value="">All Brands & Publishers</option>
+                        <option value="O'Reilly Media">O'Reilly Media</option>
+                        <option value="Prentice Hall">Prentice Hall</option>
+                        <option value="MIT Press">MIT Press</option>
+                        <option value="IT Revolution Press">IT Revolution Press</option>
+                        <option value="Penguin Classics">Penguin Classics</option>
+                    </select>
+
+                    <!-- Sorting -->
+                    <select id="sortSelect" onchange="handleSortChange()" class="bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-700 focus:outline-none focus:border-ibm-blue">
+                        <option value="id,asc">Default Ordering</option>
+                        <option value="price,asc">Price: Low to High</option>
+                        <option value="price,desc">Price: High to Low</option>
+                        <option value="rating,desc">Customer Rating</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <!-- Dynamically populated via app.js -->
+            </div>
+
+            <!-- AI Recommendations Section based on Order History (Customer Journey) -->
+            <div class="mt-12 pt-8 border-t border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Recommended for You</h2>
+                            <p class="text-xs text-gray-500">AI-curated based on your order history & preferences</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="recommendedGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <!-- Populated via app.js -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: SHOPPING CART -->
+        <section id="viewCart" class="view-section hidden">
+            <div class="mb-6 flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Your Shopping Basket</h1>
+                    <p class="text-sm text-gray-500">Review selected books and proceed to checkout</p>
+                </div>
+                <button onclick="navigateTo('home')" class="text-sm text-ibm-blue hover:underline flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Continue Shopping
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Cart Items List -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div id="cartItemsContainer" class="bg-white rounded-xl shadow-sm border border-gray-200 divide-y divide-gray-200">
+                        <!-- Populated by app.js -->
+                    </div>
+                </div>
+
+                <!-- Order Summary & Checkout Card -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-32">
+                        <h2 class="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Order Summary</h2>
+                        
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between text-gray-600">
+                                <span>Items Subtotal:</span>
+                                <span id="cartSubtotal" class="font-semibold text-gray-900">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Standard Delivery:</span>
+                                <span class="text-green-600 font-medium">FREE</span>
+                            </div>
+                            <div class="pt-3 border-t border-gray-200 flex justify-between text-base font-bold text-gray-900">
+                                <span>Estimated Total:</span>
+                                <span id="cartTotal" class="text-ibm-blue">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button onclick="navigateTo('checkout')" id="proceedCheckoutBtn" class="w-full mt-6 bg-ibm-blue hover:bg-ibm-accent text-white py-3 rounded-lg font-semibold flex items-center justify-center gap-2 shadow transition">
+                            <i data-lucide="credit-card" class="w-4 h-4"></i> Proceed to Checkout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: CHECKOUT & PAYMENT (Journeys 8, 9, 10, 11) -->
+        <section id="viewCheckout" class="view-section hidden">
+            <div class="mb-6">
+                <button onclick="navigateTo('cart')" class="text-sm text-gray-500 hover:text-ibm-blue flex items-center gap-1 mb-2">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Cart
+                </button>
+                <h1 class="text-2xl font-bold text-gray-900">Checkout & Payment</h1>
+                <p class="text-sm text-gray-500">Select delivery address and commit secure payment</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Checkout Steps -->
+                <div class="lg:col-span-2 space-y-6">
+
+                    <!-- Step 1: Delivery Address (Journey 9) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-ibm-blue text-white flex items-center justify-center text-xs">1</span>
+                                Select Delivery Address
+                            </h2>
+                            <button onclick="openNewAddressModal()" class="text-xs text-ibm-blue hover:underline font-medium flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add New Address
+                            </button>
+                        </div>
+                        <div id="addressOptionsContainer" class="space-y-3">
+                            <!-- Populated by app.js -->
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Redeem Gift Points (Journey 10) -->
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-base font-bold text-amber-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center text-xs">2</span>
+                                Redeem Gift Points
+                            </h2>
+                            <span class="text-xs bg-amber-200 text-amber-800 px-2 py-0.5 rounded font-mono font-bold">
+                                Available: <span id="checkoutGiftPointsAvailable">500</span> pts ($<span id="checkoutGiftPointsCash">5.00</span>)
+                            </span>
+                        </div>
+                        <p class="text-xs text-amber-800 mb-4">100 points = $1.00 instant checkout discount.</p>
+                        <div class="flex items-center gap-3">
+                            <input type="number" id="giftPointsToRedeemInput" placeholder="Points to redeem (e.g. 200)" min="0" max="2000"
+                                   class="bg-white border border-amber-300 text-sm rounded-lg px-3 py-2 w-48 focus:outline-none focus:border-amber-600"
+                                   oninput="handleGiftPointsInput()">
+                            <button onclick="applyGiftPoints()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition">
+                                Apply Points Discount
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Payment Options (Journey 10 & 11) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                        <h2 class="text-base font-bold text-gray-900 flex items-center gap-2 mb-4">
+                            <span class="w-6 h-6 rounded-full bg-ibm-blue text-white flex items-center justify-center text-xs">3</span>
+                            Select Payment Method
+                        </h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="paymentMethodsGroup">
+                            <label class="payment-method-card border-2 border-ibm-blue bg-blue-50/50 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer transition">
+                                <input type="radio" name="paymentMethod" value="CREDIT_CARD" checked class="hidden">
+                                <i data-lucide="credit-card" class="w-5 h-5 text-ibm-blue mb-1"></i>
+                                <span class="text-xs font-semibold text-gray-800">Credit Card</span>
+                            </label>
+                            <label class="payment-method-card border border-gray-200 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:border-gray-300 transition">
+                                <input type="radio" name="paymentMethod" value="DEBIT_CARD" class="hidden">
+                                <i data-lucide="landmark" class="w-5 h-5 text-gray-600 mb-1"></i>
+                                <span class="text-xs font-semibold text-gray-800">Debit Card</span>
+                            </label>
+                            <label class="payment-method-card border border-gray-200 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:border-gray-300 transition">
+                                <input type="radio" name="paymentMethod" value="UPI" class="hidden">
+                                <i data-lucide="smartphone" class="w-5 h-5 text-gray-600 mb-1"></i>
+                                <span class="text-xs font-semibold text-gray-800">UPI / QR</span>
+                            </label>
+                            <label class="payment-method-card border border-gray-200 p-3 rounded-lg flex flex-col items-center justify-center text-center cursor-pointer hover:border-gray-300 transition">
+                                <input type="radio" name="paymentMethod" value="NET_BANKING" class="hidden">
+                                <i data-lucide="globe" class="w-5 h-5 text-gray-600 mb-1"></i>
+                                <span class="text-xs font-semibold text-gray-800">Net Banking</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Bill & Place Order -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-32">
+                        <h2 class="text-lg font-bold text-gray-900 mb-4 pb-2 border-b border-gray-100">Final Payment Breakdown</h2>
+
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between text-gray-600">
+                                <span>Subtotal:</span>
+                                <span id="checkoutSubtotal" class="font-semibold text-gray-900">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-amber-700" id="discountRow">
+                                <span>Gift Points Discount:</span>
+                                <span id="checkoutDiscount" class="font-semibold">-$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600">
+                                <span>Shipping:</span>
+                                <span class="text-green-600 font-medium">FREE</span>
+                            </div>
+                            <div class="pt-3 border-t border-gray-200 flex justify-between text-lg font-extrabold text-gray-900">
+                                <span>Total Payable:</span>
+                                <span id="checkoutFinalAmount" class="text-ibm-blue">$0.00</span>
+                            </div>
+                        </div>
+
+                        <button onclick="commitOrder()" id="payOrderBtn" class="w-full mt-6 bg-green-600 hover:bg-green-700 text-white py-3.5 rounded-lg font-bold flex items-center justify-center gap-2 shadow-lg transition">
+                            <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            <span>Complete Purchase ($<span id="btnPayAmount">0.00</span>)</span>
+                        </button>
+
+                        <div class="mt-4 flex items-center gap-2 text-xs text-gray-500 justify-center">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-green-600"></i>
+                            <span>256-Bit Encrypted & 48-hr Cancel Safe</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: ORDER CONFIRMATION (Journey 10 & 11) -->
+        <section id="viewOrderSuccess" class="view-section hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-md border border-gray-200 p-8 text-center my-6">
+                <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="check-check" class="w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900 mb-2">Purchase Confirmed!</h1>
+                <p class="text-sm text-gray-600 mb-6">
+                    Thank you for your order. A confirmation has been recorded and transaction receipt generated.
+                </p>
+
+                <div class="bg-gray-50 rounded-xl p-5 mb-6 text-left border border-gray-200 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Order Number:</span>
+                        <strong id="confirmOrderNumber" class="font-mono text-gray-900">ORD-2026-XXXX</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Transaction ID:</span>
+                        <span id="confirmTxnId" class="font-mono text-gray-700">TXN-XXXXX</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Tentative Delivery Date:</span>
+                        <strong id="confirmDeliveryDate" class="text-ibm-blue">3 Days</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Amount Paid:</span>
+                        <strong id="confirmAmountPaid" class="text-green-600">$0.00</strong>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="navigateTo('orders')" class="bg-ibm-blue hover:bg-ibm-accent text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+                        View Order History
+                    </button>
+                    <button onclick="navigateTo('home')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-5 py-2.5 rounded-lg text-sm font-semibold transition">
+                        Back to Home
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: ORDER HISTORY, BUY IT AGAIN & 48H CANCELLATION (Journeys 4 & 12) -->
+        <section id="viewOrders" class="view-section hidden">
+            <div class="mb-6 flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Order History & Tracking</h1>
+                    <p class="text-sm text-gray-500">Track shipments, 1-Click "Buy In Again", and cancel orders within 48 hours</p>
+                </div>
+                <button onclick="navigateTo('home')" class="text-sm text-ibm-blue hover:underline flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Browse Store
+                </button>
+            </div>
+
+            <div id="orderHistoryContainer" class="space-y-6">
+                <!-- Dynamically populated via app.js -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Product Details Modal (Journey 7: Details + Tentative Delivery Date + Related Products) -->
+    <div id="productModal" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl">
+            <button onclick="closeProductModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div id="productModalContent">
+                <!-- Populated via app.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Login / Registration Modal -->
+    <div id="authModal" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="text-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900" id="authModalTitle">Sign In to Your Account</h3>
+                <p class="text-xs text-gray-500 mt-1">Access order history, saved addresses & gift points</p>
+            </div>
+
+            <div id="authFormContainer">
+                <!-- Login Form -->
+                <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Username or Email</label>
+                        <input type="text" id="loginUsername" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ibm-blue" placeholder="john_doe">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+                        <input type="password" id="loginPassword" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ibm-blue" placeholder="password123">
+                    </div>
+                    <button type="submit" class="w-full bg-ibm-blue hover:bg-ibm-accent text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Sign In
+                    </button>
+                    <p class="text-xs text-center text-gray-500 pt-2">
+                        Demo Account: <code class="text-ibm-blue font-bold">john_doe</code> / <code class="text-ibm-blue font-bold">password123</code>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Architecture & Capstone Overview Modal -->
+    <div id="architectureModal" class="fixed inset-0 z-50 bg-black/60 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 relative shadow-2xl">
+            <button onclick="closeArchitectureModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <i data-lucide="cpu" class="w-6 h-6 text-ibm-blue"></i>
+                Applied AI Specialist Capstone Architecture (.NET 10)
+            </h2>
+            <div class="prose text-xs text-gray-700 space-y-3">
+                <p><strong>Use Case:</strong> Complete E-Commerce Bookstore Platform implementing all 12 customer journeys defined in Slide 3 to Slide 11.</p>
+                <div class="grid grid-cols-2 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div>
+                        <h4 class="font-bold text-ibm-blue mb-1">.NET 10 Backend Stack</h4>
+                        <ul class="list-disc pl-4 space-y-1">
+                            <li>ASP.NET Core Web API (net10.0)</li>
+                            <li>Entity Framework Core 10</li>
+                            <li>In-Memory / PostgreSQL DB</li>
+                            <li>JWT Bearer Authentication</li>
+                            <li>OpenAPI 3.0 Integration</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-ibm-blue mb-1">Key Business Rules</h4>
+                        <ul class="list-disc pl-4 space-y-1">
+                            <li>1-Click "Buy In Again" Reorder</li>
+                            <li>48-Hour Order Cancellation Rule</li>
+                            <li>Gift Points (100 pts = $1 discount)</li>
+                            <li>Tentative Delivery SLA Calculation</li>
+                            <li>AI Recommendations Engine</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-ibm-dark text-gray-400 py-6 text-xs border-t border-gray-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <div class="bg-ibm-blue p-1 rounded text-white">
+                    <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                </div>
+                <span>IBM Bob Agentic IDE — Applied AI Specialist Capstone (.NET 10)</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Database: EF Core / In-Memory</span>
+                <span>•</span>
+                <a href="/openapi/v1.json" target="_blank" class="hover:text-white underline">OpenAPI 3.0 Specification</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
